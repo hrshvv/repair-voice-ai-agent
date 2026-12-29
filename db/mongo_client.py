@@ -31,3 +31,9 @@ def get_human_handoff_cases() -> list[dict[str, Any]]:
         {"visit_id": 1, "customer_id": 1, "decision_reason": 1, "timestamp": 1, "_id": 0},
     )
     return list(cursor)
+
+
+def clear_call_logs() -> None:
+    """Delete all documents in call_logs before a fresh test run."""
+    get_mongo_collection().delete_many({})
+
