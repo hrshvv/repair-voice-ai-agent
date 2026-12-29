@@ -27,6 +27,35 @@ def extract_customer_details(reply_text: str) -> CustomerDetails:
     return result
 
 
+def _maybe_ask_followup(
+    state: CallState,
+    details: CustomerDetails,
+    reply_text: str,
+    faq_answer: str | None,
+    transcript: list[dict[str, str]],
+) -> tuple[CustomerDetails, str | None]:
+    """Ask one interactive follow-up if landmark/slot is missing or an FAQ was answered."""
+    needs_info = not details.address_landmark or not details.preferred_slot
+    skip = details.is_urgent_safety_issue or details.do_not_call or details.intent == "cancel"
+    if not state.get("interactive") or skip or (not needs_info and not faq_answer):
+        return details, faq_answer
+
+    if faq_answer:
+        print(f"\nAgent: {faq_answer}")
+    prompt = "Please share any missing details (landmark / preferred slot) or ask a follow-up: "
+    followup = input(f"Agent: {prompt}\nCustomer: ").strip()
+    if not followup:
+        return details, faq_answer
+
+    transcript.append({"speaker": "agent", "text": prompt})
+    transcript.append({"speaker": "customer", "text": followup})
+    updated = extract_customer_details(f"{reply_text}\nFollow-up: {followup}")
+    new_faq = answer_faq_question(updated.customer_question) if updated.customer_question else faq_answer
+    if new_faq and new_faq != faq_answer:
+        transcript.append({"speaker": "agent", "text": new_faq})
+    return updated, new_faq
+
+
 def run_detail_agent(state: CallState) -> dict[str, Any]:
     """Collect and structure customer details, and answer any FAQ question via RAG."""
     reply_text = state.get("customer_reply", "").strip()
@@ -45,6 +74,10 @@ def run_detail_agent(state: CallState) -> dict[str, Any]:
 
     try:
         details = extract_customer_details(reply_text)
+        faq_answer = answer_faq_question(details.customer_question) if details.customer_question else None
+        if faq_answer:
+            transcript.append({"speaker": "agent", "text": faq_answer})
+        details, faq_answer = _maybe_ask_followup(state, details, reply_text, faq_answer, transcript)
     except Exception as exc:
         return {
             "transcript": transcript,
@@ -52,10 +85,6 @@ def run_detail_agent(state: CallState) -> dict[str, Any]:
             "needs_human": True,
             "decision_reason": f"Could not parse customer reply safely: {exc}",
         }
-
-    faq_answer = answer_faq_question(details.customer_question) if details.customer_question else None
-    if faq_answer:
-        transcript.append({"speaker": "agent", "text": faq_answer})
 
     return {
         "transcript": transcript,

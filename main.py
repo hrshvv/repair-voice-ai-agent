@@ -1,3 +1,4 @@
+import json
 from datetime import date, timedelta
 
 from graph.workflow import build_call_graph
@@ -22,10 +23,15 @@ def start_cli() -> None:
         "key_pressed": key,
         "customer_reply": reply,
         "transcript": [],
+        "interactive": True,
     }
 
     app = build_call_graph()
     result = app.invoke(initial_state)
+    if result.get("faq_answer"):
+        print("\nFAQ Answer:", result["faq_answer"])
+    if result.get("extracted_details"):
+        print("\nExtracted Details:\n" + json.dumps(result["extracted_details"], indent=2))
     print("\nDecision:", result.get("decision"))
     print("Needs human:", result.get("needs_human"))
     print("Reason:", result.get("decision_reason"))

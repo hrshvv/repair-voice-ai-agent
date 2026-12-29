@@ -65,3 +65,5 @@ class CallState(TypedDict, total=False):
     decision_reason: str
     assigned_technician_id: Optional[int]
     assigned_slot: Optional[str]
+    interactive: bool
+
