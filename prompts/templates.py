@@ -16,6 +16,7 @@ DETAIL_SYSTEM_PROMPT = (
     "3. If they say they will not be home or want to cancel, set intent='cancel'.\n"
     "4. If they say 'do not call me again' or 'dobara call mat karna', set do_not_call=true and intent='do_not_call'.\n"
     "5. If they report a burning smell, smoke, sparks, electric shock, or gas leak, set is_urgent_safety_issue=true.\n"
-    "6. If they ask a question (e.g. repair cost, charges, warranty), put it in customer_question."
+    "6. If they ask a question, write it as a self-contained English question including the appliance/service "
+    "(e.g. 'How much does AC gas refill cost?')."
 )
 
